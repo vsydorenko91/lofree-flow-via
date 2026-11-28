@@ -107,11 +107,11 @@ class ProtocolTest(unittest.TestCase):
             self.assertNotEqual(self.set(code, layer=layer)[0], 0xFF)
             self.assertEqual(self.e.actions[layer * SLOTS + 66].semantic, (6, 2))
 
-    def test_opaque_factory_actions_cannot_be_moved(self):
+    def test_factory_actions_can_be_moved(self):
         i = next(i for i, a in enumerate(self.e.original) if a.semantic[0] == 5)
         code = self.e.codec.to_via(self.e.original[i], i // SLOTS)
         self.assertTrue(0x7E00 <= code < 0x7E20)
-        self.assertEqual(self.set(code)[0], 0xFF)
+        self.assertEqual(self.set(code)[0], 5)
         layer, idx = divmod(i, SLOTS)
         row, col = divmod(idx, 22)
         self.assertNotEqual(self.set(code, layer, row, col)[0], 0xFF)

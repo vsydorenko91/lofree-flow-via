@@ -40,8 +40,9 @@ The stock RAM keymap has four banks of 132 four-byte entries: Windows/Mac, each
 with a base and an Fn layer. VIA sees them as four layers. QMK keycodes are
 translated to stock entries by the protocol core; factory functions that have no
 QMK equivalent (Bluetooth slots, lighting, OS switch, the stock macro) appear as ten
-custom keycodes `0x7e00..0x7e09` and can only live in their original positions. The
-Win/Mac switch is hardware; `MO(1)` is accepted only in the Windows pair and `MO(3)`
+custom keycodes `0x7e00..0x7e09` and can be assigned to other keys. Fn-layer `KC_TRNS` stays
+in the logical VIA keymap and resolves to the current base action when the adapter
+publishes the active OS pair. The Win/Mac switch is hardware; `MO(1)` is accepted only in the Windows pair and `MO(3)`
 only in the Mac pair.
 
 ## Image limits

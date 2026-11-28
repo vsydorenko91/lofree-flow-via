@@ -118,7 +118,7 @@ class ProtocolNativeTests(unittest.TestCase):
             for code in [0,4,0x65,0xe0,0xe7,0xa8,0xbe,0x0300,0x1100,0x0304,
                          0x1104,0x1000,1,0x2004,0x4004,0x5221,0x5223,0xffff]:
                 self.compare(ref.packet(5, layer, 0, 1, code >> 8, code & 255))
-        # Opaque codes cannot be copied elsewhere, but can be restored in place.
+        # Factory codes can be copied to other keys.
         for code in self.model.codec.opaque:
             self.compare(ref.packet(5, 0, 0, 0, code >> 8, code & 255))
         self.compare(ref.packet(6))
@@ -132,7 +132,7 @@ class ProtocolNativeTests(unittest.TestCase):
         for offset, size in [(0,0),(1,0),(1055,0),(1056,0),(1056,1),(1057,0),(1055,2),(0,29)]:
             self.compare(ref.packet(0x12,offset>>8,offset&255,size))
             self.compare(ref.packet(0x13,offset>>8,offset&255,size))
-        # Valid first word followed by unsupported KC_TRNS is atomic.
+        # Valid first word followed by base-layer KC_TRNS is atomic.
         self.compare(ref.packet(0x13,0,0,4,0,4,0,1))
         self.compare(ref.packet(0x13,0,1,1,4))
 
@@ -239,7 +239,7 @@ class ProtocolNativeTests(unittest.TestCase):
                 self.assertEqual(native.handle(request)[4:6], bytes.fromhex('7e09'))
         self.assertEqual(tuple(model.codec.opaque.values()), ref.FACTORY_ACTIONS)
 
-    def test_every_fixed_factory_code_retains_only_original_slot(self):
+    def test_every_factory_code_roundtrips_at_original_and_new_positions(self):
         for number, semantic in enumerate(ref.FACTORY_ACTIONS):
             code = 0x7E00 + number
             i = next(i for i, action in enumerate(self.model.original) if action.semantic == semantic)
@@ -250,6 +250,7 @@ class ProtocolNativeTests(unittest.TestCase):
             self.compare(ref.packet(5, layer, row, col, code >> 8, code & 255))
             self.assertEqual(self.native.actions[i], self.model.original[i])
             self.compare(ref.packet(5, 0, 0, 0, code >> 8, code & 255))
+            self.assertEqual(self.native.actions[0].semantic, semantic)
         self.compare(ref.packet(5, 0, 0, 0, 0x7E, 0x0A))
 
     def test_unknown_factory_actions_fail_initialization(self):

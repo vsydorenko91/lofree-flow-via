@@ -142,52 +142,52 @@
   "customKeycodes": [
     {
       "name": "Bluetooth 1 (05:0000)",
-      "title": "Stock Bluetooth slot 1; hold may enter pairing. Retain/restore at original slot only.",
+      "title": "Stock Bluetooth slot 1; hold may enter pairing.",
       "shortName": "BT1"
     },
     {
       "name": "Bluetooth 2 (05:0001)",
-      "title": "Stock Bluetooth slot 2; hold may enter pairing. Retain/restore at original slot only.",
+      "title": "Stock Bluetooth slot 2; hold may enter pairing.",
       "shortName": "BT2"
     },
     {
       "name": "Bluetooth 3 (05:0002)",
-      "title": "Stock Bluetooth slot 3; hold may enter pairing. Retain/restore at original slot only.",
+      "title": "Stock Bluetooth slot 3; hold may enter pairing.",
       "shortName": "BT3"
     },
     {
       "name": "Side RGB effect (05:0004)",
-      "title": "Cycles the side RGB effect: steady, breathing, off. Stock handler saves settings. Retain/restore at original slot only.",
+      "title": "Cycles the side RGB effect: steady, breathing, off. Stock handler saves settings.",
       "shortName": "RGB FX"
     },
     {
       "name": "Side RGB color (05:0007)",
-      "title": "Cycles the side RGB color through 8 colors. Stock handler saves settings. Retain/restore at original slot only.",
+      "title": "Cycles the side RGB color through 8 colors. Stock handler saves settings.",
       "shortName": "RGB Col"
     },
     {
       "name": "Backlight brightness up (05:000F)",
-      "title": "Raises stock brightness index up to 4. Stock handler saves settings. Retain/restore at original slot only.",
+      "title": "Raises stock brightness index up to 4. Stock handler saves settings.",
       "shortName": "BL+"
     },
     {
       "name": "Backlight brightness down (05:0010)",
-      "title": "Lowers stock brightness index down to 0. Stock handler saves settings. Retain/restore at original slot only.",
+      "title": "Lowers stock brightness index down to 0. Stock handler saves settings.",
       "shortName": "BL-"
     },
     {
       "name": "Windows mode (05:0018)",
-      "title": "Selects stock Windows OS bank. Stock handler changes saved settings. Retain/restore at original slot only.",
+      "title": "Selects stock Windows OS bank. Stock handler changes saved settings.",
       "shortName": "WinOS"
     },
     {
       "name": "Mac mode (05:0019)",
-      "title": "Selects stock Mac OS bank. Stock handler changes saved settings. Retain/restore at original slot only.",
+      "title": "Selects stock Mac OS bank. Stock handler changes saved settings.",
       "shortName": "MacOS"
     },
     {
       "name": "Factory macro 4: Win+Tab (09:0004)",
-      "title": "Plays the existing stock Win+Tab macro; this is not an editable VIA macro. Retain/restore at original slot only.",
+      "title": "Plays the existing stock Win+Tab macro; this is not an editable VIA macro.",
       "shortName": "WinTab"
     }
   ],
@@ -352,7 +352,8 @@
                 "0.0",
                 "0.1",
                 "0.2",
-                "0.3"
+                "0.3",
+                "0.4"
               ]
             }
           ]

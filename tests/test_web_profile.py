@@ -67,7 +67,7 @@ class WebProfile(unittest.TestCase):
     def test_backup_reads_the_live_profile_without_touching_flash(self):
         b=self.source();want=self.state(b)
         p=self.backup(b)
-        self.assertEqual((p['format'],p['version'],p['firmware']),('flow84-via-profile',1,'0.3.0'))
+        self.assertEqual((p['format'],p['version'],p['firmware']),('flow84-via-profile',1,'0.4.0'))
         self.assertEqual((bytes.fromhex(p['keymap']),bytes.fromhex(p['macros'])),want[:2])
         self.assertEqual(p['settings'],{'backlight':3,'sideColor':5,'sideEffect':1,'tapTerm':2,'tapHoldMode':1})
         self.assertEqual(b.ops,[]);self.assertEqual(self.state(b),want)

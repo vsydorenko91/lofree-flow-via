@@ -7,14 +7,28 @@ model with the same behavior; `tests/test_protocol_native.py` compares it with t
 ## Standard commands
 
 Protocol version 13, keyboard values (uptime, layout options, firmware version), switch
-matrix state query, dynamic keymap get/set for single keycodes and bulk buffers
+matrix state query (physical rows, three bytes per row, most significant byte first),
+dynamic keymap get/set for single keycodes and bulk buffers
 (4 layers, matrix 6×22), keymap reset (`0x06`, RAM only), macro count/size/buffer (`0x0C..0x10`). Anything else (encoders, QMK lighting, bootloader jump) is answered
 with the VIA "unhandled" byte `0xFF`.
 
 Keycodes: basic usages `0x04..0xA4`, mod-tap `0x2000..0x3FFF`, layer-tap `0x4000..`
-(Win base → layer 1, Mac base → layer 3), macros `0x7700..0x7707`, factory functions
-`0x7E00..0x7E09`. Requests that the stock action engine cannot represent are rejected
-atomically (nothing changes).
+(Win base → layer 1, Mac base → layer 3), macros `0x7700..0x7707`, movable factory functions
+`0x7E00..0x7E09`, and `KC_TRNS` (0x0001) on Fn layers 1 and 3. Transparent entries follow
+the current base assignment for the same OS, including after a base remap or profile reload.
+Unsupported assignments are rejected atomically.
+
+## Using the tester and Fn assignments
+
+In VIA’s Key Tester, enable **Test Matrix** and hold a switch to see its physical position.
+Fn, disabled keys, and tap-hold keys appear at the switch you press.
+
+To inherit a base assignment, select layer 1 (Windows Fn) or 3 (Mac Fn) in Keymap,
+select the position, and choose **Basic → ▽ (Pass-through)**. In **Any**, enter
+`KC_TRNS` or `0x1` without leading zeros.
+To relocate a Lofree action, assign its named custom keycode to the destination.
+The original key keeps its action until you remap it. Use **Flow84 → Save to keyboard**
+to keep either change after power-off.
 
 ## Custom values (menu in `definitions/flow84.json`)
 

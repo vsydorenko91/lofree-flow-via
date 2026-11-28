@@ -12,7 +12,7 @@ import sys
 import time
 
 HERE = Path(__file__).resolve().parents[1]
-FIRMWARE_VERSION = 0x000300   # major<<16 | minor<<8 | patch; keep in sync with firmware/version.h
+FIRMWARE_VERSION = 0x000400   # major<<16 | minor<<8 | patch; keep in sync with firmware/version.h
 LAYERS = ('win', 'winfn', 'mac', 'macfn')
 ROWS, COLS, SLOTS = 6, 22, 132
 SUPPORTED_KEYBOARD_USAGES = set(range(4, 0xA5))   # all QMK basic keycodes; OEM boot-report path carries them (emulator-verified)
@@ -108,7 +108,7 @@ def is_layer_tap(code: int, layer: int) -> bool:
 
 
 class Codec:
-    """Explicit partial translation; opaque factory actions stay at their own slots."""
+    """Explicit translation for the supported stock and patch actions."""
     def __init__(self, original: list[Action]):
         for offset, action in enumerate(original):
             try:
@@ -124,6 +124,8 @@ class Codec:
         kind, value = action.semantic
         if kind == 0 and value == 0:
             return 0
+        if kind == 12 and layer % 2 and value == 0:
+            return 1
         if kind == 2 and value in SUPPORTED_KEYBOARD_USAGES:
             return value
         if kind == 10 and is_mod_tap(value):
@@ -159,10 +161,10 @@ class Codec:
 
     def from_via(self, code: int, layer: int, original: Action) -> Action:
         if code in self.opaque:
-            if self.opaque[code] == original.semantic:
-                return original
-            raise Unsupported('factory action may only be retained/restored at its original slot')
-        if code == 0:
+            kind, value = self.opaque[code]
+        elif code == 1 and layer % 2:
+            kind, value = 12, 0
+        elif code == 0:
             kind, value = 0, 0
         elif code in SUPPORTED_KEYBOARD_USAGES:
             kind, value = 2, code
@@ -189,7 +191,7 @@ class Codec:
             else:
                 raise Unsupported('unsupported modified basic key')
         else:
-            # Includes KC_TRNS, layer-tap, macros and arbitrary layers.
+            # Includes unsupported layer actions.
             raise Unsupported(f'keycode 0x{code:04x} needs a missing firmware engine')
         return Action(kind | (original.kind & 0x80), value)
 
@@ -202,6 +204,7 @@ class Endpoint:
         self.original = tuple(original)
         self.actions = list(original)
         self.codec = Codec(original)
+        self.matrix_rows = [0] * ROWS
         self.layout_options = 0
         self.clock = clock or (lambda: int(time.monotonic() * 1000))
         self.started = self.clock()
@@ -259,10 +262,9 @@ class Endpoint:
                 elif value_id == 2:
                     value = self.layout_options
                 elif value_id == 3:
-                    # Host reference has no live switch observations. Return
-                    # secure-style zeros, never pretend to read the keyboard.
                     if request[2] >= ROWS: raise Unsupported('matrix row offset out of range')
-                    reply[3:3 + (ROWS - request[2]) * 3] = b'\0' * ((ROWS - request[2]) * 3)
+                    rows = self.matrix_rows[request[2]:]
+                    reply[3:3 + len(rows) * 3] = b''.join((r & 0x3fffff).to_bytes(3, 'big') for r in rows)
                     return bytes(reply)
                 elif value_id == 4:
                     value = FIRMWARE_VERSION
@@ -322,7 +324,7 @@ class Endpoint:
             label, short, details = FACTORY_LABELS.get(
                 (kind, value), (f'Factory {kind:02X}:{value:04X}', f'F{i}', 'Unidentified factory action.'))
             result.append({'name': f'{label} ({kind:02X}:{value:04X})',
-                           'title': details + ' Retain/restore at original slot only.',
+                           'title': details,
                            'shortName': short})
         return result
 

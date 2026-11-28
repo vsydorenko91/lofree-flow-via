@@ -200,7 +200,11 @@ static void copy_active(void)
 {
     unsigned i,n,first=active_os?264:0,mods;
     struct th_cfg cfg[TH_MAX];u16 codes[TH_MAX];
-    for(i=0;i<264;++i)for(n=0;n<4;++n)KEYMAP[i*4+n]=banks[first+i][n];
+    for(i=0;i<264;++i){
+        const u8 *src=banks[first+i];
+        if((src[0]&127)==FLOW_VIA_TRNS_KIND)src=banks[first+i-132];
+        for(n=0;n<4;++n)KEYMAP[i*4+n]=src[n];
+    }
     if(!th_plan(active_os,0,0,0,cfg,codes))return;
     for(i=0;i<TH_MAX;++i){
         th_runtime_cfg[i].phys=cfg[i].phys;th_runtime_cfg[i].tap_slot=cfg[i].tap_slot;
@@ -463,6 +467,7 @@ static int initialize(void)
     load_rom();
     active_os=OPTIONS[9]!=0;
     if(!flow_via_init(&protocol,0,read_action,commit,0,factory_reset,0))return 0;
+    protocol.matrix_rows=(const volatile u32 *)0x401aecu;
     protocol.macros=&macro_ops;macro_dirty=1;macro_apply();
     {
         ds_state st;unsigned k;

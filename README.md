@@ -41,6 +41,9 @@ the keyboard did before still works; the patch only adds on top.
 | Feature | Notes |
 |---|---|
 | Key remapping on all four layers | Windows / Mac × base / Fn, live in VIA |
+| Transparent Fn keys (`KC_TRNS`) | inherit the current Windows or Mac base assignment |
+| Movable stock actions | assign Bluetooth slots, lighting, OS selection and the stock Win+Tab macro in VIA |
+| Physical switch tester | use VIA’s Key Tester in matrix mode, including for Fn and remapped keys |
 | Mod-tap `MT(mods, kc)` and layer-tap `LT(1\|3, kc)` | up to 4 positions per Windows/Mac pair; timeout and hold rule selectable in VIA |
 | Macros `M0..M7` | text, key taps/down/up, delays; run on the stock macro player |
 | White key backlight 0..4, side RGB color (8) and effect (steady / breathing / off) | controls in the VIA menu |

@@ -62,6 +62,39 @@ class PersistenceDevice(unittest.TestCase):
     def change(self,b,code=5):self.assertEqual(b.transact(packet(5,0,3,1,0,code))[0],5)
     def save(self,b):return b.transact(packet(7,0,1,1))
 
+    def test_transparent_fn_follows_base_and_restores_relocated_stock_action(self):
+        b=self.board()
+        # Use the A position on both Fn layers and update the base after setting transparency.
+        for layer in (1, 3):
+            self.assertEqual(b.transact(packet(5,layer,3,1,0,1))[0],5)
+        self.change(b,5)
+        self.assertEqual(b.transact(packet(5,2,3,1,0,6))[0],5)
+        self.assertEqual(self.save(b)[0],7)
+        b=self.board(b.nv)
+        for os,usage in ((0,5),(1,6)):
+            b.write(b.u32(0x400414)+9,bytes([os]))
+            b.matrix()
+            fn=next(i for i in range(132) if b.read(0x401c34+i*4,3)==bytes([6,2,0]))
+            self.assertEqual(b.transact(packet(4,2*os+1,3,1))[4:6],bytes([0,1]))
+            b.matrix(fn,67)
+            self.assertIn(usage,b.held_keys())
+            b.matrix()
+        # Relocate brightness-up to Windows A. Its transparent Fn entry inherits it.
+        self.assertEqual(b.transact(packet(5,0,3,1,0x7e,5))[0],5)
+        self.assertEqual(self.save(b)[0],7)
+        b=self.board(b.nv)
+        self.assertEqual(b.transact(packet(4,0,3,1))[4:6],bytes([0x7e,5]))
+        # The OEM lighting handler calls its own journal, outside SavedBoard's
+        # sector-A model. Run the real lighting code and stub only that write.
+        def skip_oem_journal(uc,address,size,data):
+            uc.reg_write(UC_ARM_REG_PC,uc.reg_read(UC_ARM_REG_LR))
+        b.uc.hook_add(UC_HOOK_CODE,skip_oem_journal,begin=0x22038,end=0x22038)
+        b.transact(packet(7,0,6,1))
+        fn=next(i for i in range(132) if b.read(0x401c34+i*4,3)==bytes([6,2,0]))
+        b.matrix(fn,67)
+        b.matrix()
+        self.assertEqual(b.transact(packet(8,0,6))[3],2)
+
     def test_backlight_level_is_ram_only_and_validated(self):
         b=self.board()
         for v in (0,3,4):
@@ -258,8 +291,8 @@ class PersistenceDevice(unittest.TestCase):
 
     def test_firmware_version_is_reported(self):
         b=self.board()
-        self.assertEqual(b.transact(packet(2,4))[2:6],bytes([0,0,3,0]))
-        self.assertEqual(b.transact(packet(8,0,15))[3],3)
+        self.assertEqual(b.transact(packet(2,4))[2:6],bytes([0,0,4,0]))
+        self.assertEqual(b.transact(packet(8,0,15))[3],4)
 
     def test_idle_after_edit_and_save_emits_no_unsolicited_usb_packets(self):
         b=self.board();self.change(b)

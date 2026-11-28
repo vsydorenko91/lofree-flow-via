@@ -104,6 +104,33 @@ class DeviceTransport(unittest.TestCase):
         # Timing remains processing passes; shorten only the emulator descriptor.
         for k in range(4):b.write(b.sym['th_runtime_cfg']+k*6+4,struct.pack('<H',4))
 
+    def test_via_matrix_reports_physical_switches_even_during_synthetic_hold(self):
+        b=self.board()
+        self.set_mt(b)
+        for _ in range(5):
+            b.matrix(PHYS, 14)
+        self.assertEqual(b.mods(), 1)
+        rows=[1 << 14, 0, 0, 1, 0, 0]
+        for offset in range(6):
+            expected=b''.join(bits.to_bytes(3, 'big') for bits in rows[offset:])
+            reply=b.transact(packet(2, 3, offset))
+            self.assertEqual(reply[3:3+len(expected)], expected)
+        b.matrix()
+        self.assertEqual(b.transact(packet(2, 3, 0))[3:21], bytes(18))
+
+    def test_transparent_fn_inherits_base_mod_tap_without_a_second_slot(self):
+        b=self.board()
+        self.set_mt(b)
+        self.assertEqual(b.transact(packet(5,1,3,0,0,1))[0],5)
+        fn=next(i for i in range(132) if b.read(0x401c34+i*4,3)==bytes([6,2,0]))
+        b.matrix(fn)
+        b.matrix(fn,PHYS)
+        b.matrix(fn)
+        b.matrix()
+        b.drain()
+        self.assertEqual(sum(0x29 in report[2:7] for report in b.reports), 1)
+        self.assertEqual((b.mods(), b.held_keys()), (0, set()))
+
     def test_runtime_mt_short_tap_hold_and_remove(self):
         b=self.board();self.set_mt(b)
         b.matrix(PHYS);b.matrix();b.drain()

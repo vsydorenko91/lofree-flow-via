@@ -27,6 +27,7 @@ static unsigned mods(uint16_t v) {
 static int standard(const uint8_t *a, unsigned layer, uint16_t *code) {
     unsigned k=a[0]&0x7f, n; uint16_t v=value(a);
     if (!k && !v) *code=0;
+    else if (k==FLOW_VIA_TRNS_KIND && (layer&1) && !v) *code=1;
     else if (k==2 && usage(v)) *code=v;
     else if (k==FLOW_VIA_MT_KIND && flow_via_is_mod_tap(v)) *code=v;
     else if (k==FLOW_VIA_LT_KIND && flow_via_is_layer_tap(v,layer)) *code=v;
@@ -61,11 +62,11 @@ int flow_via_decode_keycode(flow_via *s,uint16_t i,uint16_t code,uint8_t *a) {
     if(!s->read(s->user,i,1,original) || !valid(original)) return 0;
     if(code>=0x7e00 && code<0x7e00+FACTORY_COUNT) {
         n=code-0x7e00;
-        if(factory_index(original)!=n) return 0;
-        for(n=0;n<4;++n) a[n]=original[n];
-        return 1;
+        k=n==9 ? 9 : 5;
+        v=n==9 ? 4 : factory_value[n];
     }
-    if(!code) { k=0; v=0; }
+    else if(code==1 && (bank(i)&1)) { k=FLOW_VIA_TRNS_KIND; v=0; }
+    else if(!code) { k=0; v=0; }
     else if(usage(code)) { k=2; v=code; }
     else if(flow_via_is_mod_tap(code)) { k=FLOW_VIA_MT_KIND; v=code; }
     else if(flow_via_is_layer_tap(code,bank(i))) { k=FLOW_VIA_LT_KIND; v=code; }
@@ -90,7 +91,7 @@ int flow_via_init(flow_via *s,void *user,flow_via_read read,flow_via_commit comm
                   flow_via_validate validate,flow_via_reset reset,uint32_t now) {
     uint16_t i,c; uint8_t a[4];
     if(!s) return 0;
-    s->ready=0; s->indication=0;
+    s->matrix_rows=0; s->ready=0; s->indication=0;
     s->user=user; s->macros=0; s->read=read; s->commit=commit; s->validate=validate; s->reset=reset; s->started=now;
     if(!read || !commit) return 0;
     for(i=0;i<FLOW_VIA_ENTRIES;++i) {
@@ -152,7 +153,12 @@ int flow_via_handle(flow_via *s,const uint8_t *q,size_t len,uint8_t r[32],uint32
     case 2:
         if(q[1]==3) {
             if(q[2]>=6) {ok=0; break;}
-            for(n=0;n<(6u-q[2])*3;++n) r[3+n]=0;
+            for(n=q[2],i=3;n<6;++n) {
+                v=s->matrix_rows ? s->matrix_rows[n]&0x3fffffu : 0;
+                r[i++]=(uint8_t)(v>>16);
+                putword(r+i,(uint16_t)v);
+                i+=2;
+            }
             break;
         }
         if(q[1]==1) v=now-s->started;

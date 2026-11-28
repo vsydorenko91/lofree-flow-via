@@ -12,6 +12,8 @@
 /* Runtime-only layer-tap marker: raw QMK LT(layer,kc) = 0x4000|layer<<8|kc.
  * Only LT(1,kc) on a Win base entry and LT(3,kc) on a Mac base entry (hold = Fn). */
 #define FLOW_VIA_LT_KIND 11u
+/* Logical Fn entry resolved against the base bank before publishing to the scanner. */
+#define FLOW_VIA_TRNS_KIND 12u
 /* Syntax check only: nonempty modifier nibble plus right flag; ordinary Keyboard-page tap.
  * No allocation, key state changes, or adapter availability checks. */
 int flow_via_is_mod_tap(uint16_t code);
@@ -45,6 +47,7 @@ typedef struct {
 typedef struct {
     void *user;
     const flow_via_macros *macros;
+    const volatile uint32_t *matrix_rows;
     flow_via_read read;
     flow_via_commit commit;
     flow_via_validate validate;
