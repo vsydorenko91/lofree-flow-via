@@ -95,6 +95,33 @@ class PersistenceDevice(unittest.TestCase):
         b.matrix()
         self.assertEqual(b.transact(packet(8,0,6))[3],2)
 
+    def test_toggle_binding_persists_but_fn_lock_and_remaps_follow_profile_rules(self):
+        b=self.board()
+        for layer in (0,1):
+            self.assertEqual(b.transact(packet(5,layer,3,0,0x52,0x61))[0],5)
+        # Custom Fn+A and its saved delta take precedence over the new arrow default.
+        self.assertEqual(b.transact(packet(5,1,3,1,0,5))[0],5)
+        self.assertEqual(self.save(b)[0],7)
+        b.matrix(66)
+        b.matrix()
+        self.assertEqual(self.save(b)[0],7)  # latch itself is idle
+        fresh=self.board(b.nv)
+        fresh.matrix(67)
+        self.assertEqual(fresh.held_keys(),{4})
+        fresh.matrix()
+        fresh.matrix(66)
+        fresh.matrix(67)
+        self.assertEqual(fresh.held_keys(),{5})
+        fresh.matrix()
+        fresh.write(fresh.options+9,b'\x01')
+        fresh.matrix(67)
+        self.assertEqual(fresh.held_keys(),{4})
+        fresh.matrix()
+        fresh.write(fresh.options+9,b'\x00')
+        fresh.matrix()
+        self.assertEqual(fresh.transact(packet(6))[0],6)
+        self.assertEqual(fresh.transact(packet(4,1,3,1))[4:6],bytes([0,0x50]))
+
     def test_backlight_level_is_ram_only_and_validated(self):
         b=self.board()
         for v in (0,3,4):
@@ -291,8 +318,8 @@ class PersistenceDevice(unittest.TestCase):
 
     def test_firmware_version_is_reported(self):
         b=self.board()
-        self.assertEqual(b.transact(packet(2,4))[2:6],bytes([0,0,4,0]))
-        self.assertEqual(b.transact(packet(8,0,15))[3],4)
+        self.assertEqual(b.transact(packet(2,4))[2:6],bytes([0,0,5,0]))
+        self.assertEqual(b.transact(packet(8,0,15))[3],5)
 
     def test_idle_after_edit_and_save_emits_no_unsolicited_usb_packets(self):
         b=self.board();self.change(b)

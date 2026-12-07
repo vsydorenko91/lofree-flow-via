@@ -38,8 +38,8 @@ with an empty key, other layers) is rejected before RAM changes.
 
 ## Example: hold Space for arrows on W A S D
 
-1. Keymap tab, layer 1 (Windows + Fn): put `Up`, `Left`, `Down`, `Right` on `W`, `A`, `S`, `D`.
-   Do the same on layer 3 if you also use the Mac mode.
+1. W/A/S/D default to Up/Left/Down/Right on both Fn layers. If you restored an older
+   layout, check these assignments on layers 1 (Windows Fn) and 3 (Mac Fn).
 2. Layer 0 (Windows): on Space enter the keycode `LT(1,KC_SPC)` (**Special → Any**, value
    `0x412C`). On layer 2 (Mac) use `LT(3,KC_SPC)` = `0x432C`.
 3. Flow84 tab → Typing → *Tap-hold becomes hold* → **When another key is pressed and released**.

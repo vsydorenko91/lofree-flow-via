@@ -74,6 +74,14 @@ static int read_action(void *user,u16 i,int original,u8 out[4])
     if(i>=528)return 0;
     p=original ? (const volatile u8 *)rom[layer]+slot*4 : banks[i];
     for(n=0;n<4;++n)out[n]=p[n];
+    if(original && (layer&1)){
+        /* Fn defaults are position-based and remain editable in VIA. */
+        static const u8 arrows[]={0x50,0x51,0x4f}; /* A, S, D */
+        if(slot==46)out[1]=0x52;                    /* W */
+        else if(slot>=67 && slot<=69)out[1]=arrows[slot-67];
+        else return 1;
+        out[3]=0x55-out[0]-out[1]-out[2];
+    }
     return 1;
 }
 static u16 ds_factory(void *user,unsigned pos)
@@ -200,11 +208,15 @@ static void copy_active(void)
 {
     unsigned i,n,first=active_os?264:0,mods;
     struct th_cfg cfg[TH_MAX];u16 codes[TH_MAX];
+    tg_configured=0;
+    tg_locked=0;
     for(i=0;i<264;++i){
         const u8 *src=banks[first+i];
         if((src[0]&127)==FLOW_VIA_TRNS_KIND)src=banks[first+i-132];
+        if(!(src[0]&127) && src[2]==0x52)tg_configured=1;
         for(n=0;n<4;++n)KEYMAP[i*4+n]=src[n];
     }
+    if(tg_configured)action(TG_FN_SLOT,6,2);
     if(!th_plan(active_os,0,0,0,cfg,codes))return;
     for(i=0;i<TH_MAX;++i){
         th_runtime_cfg[i].phys=cfg[i].phys;th_runtime_cfg[i].tap_slot=cfg[i].tap_slot;
@@ -223,9 +235,8 @@ static void copy_active(void)
 }
 static void load_rom(void)
 {
-    unsigned i,n;
-    for(i=0;i<528;++i)
-        for(n=0;n<4;++n)banks[i][n]=*((const volatile u8 *)rom[layer_of(i)]+local_of(i)*4+n);
+    unsigned i;
+    for(i=0;i<528;++i)read_action(0,i,1,banks[i]);
 }
 /* VIA command 06 and the menu button: factory keymap in RAM only. Nothing is written
  * to flash until Save; refused while a key is held or a save is running. */

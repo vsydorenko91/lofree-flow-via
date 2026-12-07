@@ -56,7 +56,7 @@ class ProtocolTest(unittest.TestCase):
 
     def test_unsupported_layer_tap_transparent_and_cross_os_layers_rejected(self):
         before = list(self.e.actions)
-        for code in (1, 0x2004, 0x4229, 0x4329, 0x4029, 0x4100, 0x5223, 0x5261, 0x7708, 0x10E0, 0x1129, 0xFFFF):
+        for code in (1, 0x2004, 0x4229, 0x4329, 0x4029, 0x4100, 0x5223, 0x5263, 0x7708, 0x10E0, 0x1129, 0xFFFF):
             self.assertEqual(self.set(code)[0], 0xFF, hex(code))
             self.assertEqual(self.e.actions, before)
 

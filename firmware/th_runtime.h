@@ -6,6 +6,9 @@
 #define IN_HOLE_A __attribute__((section(".hole_a"),noinline))
 #define IN_HOLE_B __attribute__((section(".hole_b"),noinline))
 #define TH_MAX 4
+/* Unpopulated row 0, column 21, distinct from all tap-hold slots. */
+#define TG_FN_SLOT 21
+extern unsigned char tg_configured, tg_locked;
 struct th_cfg {
     unsigned char phys, tap_slot, hold_slot, reserved;   /* reserved: 1 = layer-tap, 0 = mod-tap */
     unsigned short term_passes;

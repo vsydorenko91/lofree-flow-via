@@ -12,7 +12,7 @@ import sys
 import time
 
 HERE = Path(__file__).resolve().parents[1]
-FIRMWARE_VERSION = 0x000400   # major<<16 | minor<<8 | patch; keep in sync with firmware/version.h
+FIRMWARE_VERSION = 0x000500   # major<<16 | minor<<8 | patch; keep in sync with firmware/version.h
 LAYERS = ('win', 'winfn', 'mac', 'macfn')
 ROWS, COLS, SLOTS = 6, 22, 132
 SUPPORTED_KEYBOARD_USAGES = set(range(4, 0xA5))   # all QMK basic keycodes; OEM boot-report path carries them (emulator-verified)
@@ -124,6 +124,8 @@ class Codec:
         kind, value = action.semantic
         if kind == 0 and value == 0:
             return 0
+        if kind == 0 and value == (0x5261 if layer < 2 else 0x5263):
+            return value
         if kind == 12 and layer % 2 and value == 0:
             return 1
         if kind == 2 and value in SUPPORTED_KEYBOARD_USAGES:
@@ -164,8 +166,8 @@ class Codec:
             kind, value = self.opaque[code]
         elif code == 1 and layer % 2:
             kind, value = 12, 0
-        elif code == 0:
-            kind, value = 0, 0
+        elif code in (0, 0x5261 if layer < 2 else 0x5263):
+            kind, value = 0, code
         elif code in SUPPORTED_KEYBOARD_USAGES:
             kind, value = 2, code
         elif is_mod_tap(code):
@@ -219,7 +221,12 @@ class Endpoint:
         layers = [data[at:at + SLOTS * 4] for at in (0x22cc0, 0x22ed0, 0x230e0, 0x232f0)]
         if hashlib.sha256(b''.join(layers)).hexdigest() != TABLES_SHA256:
             raise ValueError('stock keymap digest mismatch')
-        return cls([Action.decode(layer[i:i + 4]) for layer in layers for i in range(0, len(layer), 4)])
+        actions = [Action.decode(layer[i:i + 4]) for layer in layers for i in range(0, len(layer), 4)]
+        for layer in (1, 3):
+            for slot, arrow in ((46, 0x52), (67, 0x50), (68, 0x51), (69, 0x4f)):
+                i = layer * SLOTS + slot
+                actions[i] = Action(actions[i].kind, arrow)
+        return cls(actions)
 
     @staticmethod
     def position(layer: int, row: int, col: int) -> int:

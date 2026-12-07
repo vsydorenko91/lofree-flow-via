@@ -41,6 +41,7 @@ the keyboard did before still works; the patch only adds on top.
 | Feature | Notes |
 |---|---|
 | Key remapping on all four layers | Windows / Mac × base / Fn, live in VIA |
+| Fn navigation | Fn + W/A/S/D defaults to ↑/←/↓/→ in both OS modes. Assign `TG(1)` (Windows) or `TG(3)` (Mac) in VIA to toggle Fn with one press. |
 | Transparent Fn keys (`KC_TRNS`) | inherit the current Windows or Mac base assignment |
 | Movable stock actions | assign Bluetooth slots, lighting, OS selection and the stock Win+Tab macro in VIA |
 | Physical switch tester | use VIA’s Key Tester in matrix mode, including for Fn and remapped keys |

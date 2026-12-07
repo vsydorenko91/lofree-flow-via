@@ -28,6 +28,7 @@ static int standard(const uint8_t *a, unsigned layer, uint16_t *code) {
     unsigned k=a[0]&0x7f, n; uint16_t v=value(a);
     if (!k && !v) *code=0;
     else if (k==FLOW_VIA_TRNS_KIND && (layer&1) && !v) *code=1;
+    else if (!k && v==(layer<2 ? 0x5261 : 0x5263)) *code=v;
     else if (k==2 && usage(v)) *code=v;
     else if (k==FLOW_VIA_MT_KIND && flow_via_is_mod_tap(v)) *code=v;
     else if (k==FLOW_VIA_LT_KIND && flow_via_is_layer_tap(v,layer)) *code=v;
@@ -66,7 +67,8 @@ int flow_via_decode_keycode(flow_via *s,uint16_t i,uint16_t code,uint8_t *a) {
         v=n==9 ? 4 : factory_value[n];
     }
     else if(code==1 && (bank(i)&1)) { k=FLOW_VIA_TRNS_KIND; v=0; }
-    else if(!code) { k=0; v=0; }
+    /* Inactive stock action: the matrix wrapper consumes TG before dispatch. */
+    else if(!code || code==(bank(i)<2 ? 0x5261 : 0x5263)) { k=0; v=code; }
     else if(usage(code)) { k=2; v=code; }
     else if(flow_via_is_mod_tap(code)) { k=FLOW_VIA_MT_KIND; v=code; }
     else if(flow_via_is_layer_tap(code,bank(i))) { k=FLOW_VIA_LT_KIND; v=code; }

@@ -549,6 +549,41 @@ class DeviceTransport(unittest.TestCase):
         b.matrix()
         self.assertEqual(b.transact(packet(5,0,3,0,0,0xe0))[0],5)
 
+    def test_default_fn_arrows_and_toggle_on_both_os_pairs(self):
+        for os in (0,1):
+            b=self.board()
+            b.write(b.options+9,bytes([os]))
+            b.matrix()
+            base=2*os
+            fn=b.find(6,2)
+            arrows=((46,26,0x52),(67,4,0x50),(68,22,0x51),(69,7,0x4f))
+            for slot,letter,arrow in arrows:
+                row,col=divmod(slot,22)
+                self.assertEqual(b.transact(packet(4,base+1,row,col))[4:6],bytes([0,arrow]))
+                b.matrix(fn,slot)
+                self.assertEqual(b.held_keys(),{arrow})
+                b.matrix()
+                b.matrix(slot)
+                self.assertEqual(b.held_keys(),{letter})
+                b.matrix()
+            # Caps toggles on base, and its transparent Fn entry toggles back.
+            self.assertEqual(b.transact(packet(5,base,3,0,0x52,0x63 if not os else 0x61))[0],0xff)
+            self.assertEqual(b.transact(packet(5,base,3,0,0x52,0x61+base))[0],5)
+            self.assertEqual(b.transact(packet(5,base+1,3,0,0,1))[0],5)
+            b.matrix(66,46)
+            self.assertEqual(b.held_keys(),{0x52})
+            b.matrix(66)
+            b.matrix(66,67)
+            self.assertEqual(b.held_keys(),{0x50})
+            b.matrix()
+            b.matrix(68)
+            self.assertEqual(b.held_keys(),{0x51})
+            b.matrix(68,66)
+            self.assertEqual(b.held_keys(),{0x51})  # already-held key stays pinned
+            b.matrix()
+            b.matrix(68)
+            self.assertEqual(b.held_keys(),{22})
+
     def test_four_volatile_banks_survive_os_switch(self):
         b=self.board()
         b.transact(packet(5,0,3,1,0,5));b.transact(packet(5,2,3,1,0,6))

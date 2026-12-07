@@ -26,6 +26,13 @@ Fn, disabled keys, and tap-hold keys appear at the switch you press.
 To inherit a base assignment, select layer 1 (Windows Fn) or 3 (Mac Fn) in Keymap,
 select the position, and choose **Basic → ▽ (Pass-through)**. In **Any**, enter
 `KC_TRNS` or `0x1` without leading zeros.
+The default Fn layers map W/A/S/D to Up/Left/Down/Right. A restored VIA profile
+keeps its own assignments. To toggle Fn, assign `TG(1)` on Windows base layer 0
+or `TG(3)` on Mac base layer 2 to a key of your choice. Assign **▽** or the
+same toggle to that position on the matching Fn layer so another press turns
+it off. Physical Fn still works while held. The toggle binding can be saved;
+the active lock clears on reconnect, OS/transport switch, or keymap rebuild.
+
 To relocate a Lofree action, assign its named custom keycode to the destination.
 The original key keeps its action until you remap it. Use **Flow84 → Save to keyboard**
 to keep either change after power-off.

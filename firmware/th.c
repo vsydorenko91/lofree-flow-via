@@ -120,6 +120,36 @@ IN_HOLE_B static unsigned physical_fn(const u32 *physical)
     return 0;
 }
 
+u8 tg_configured, tg_locked;
+static u32 tg_previous[ROWS], tg_consumed[ROWS];
+
+/* Decide on physical down edges before the stock scanner selects a layer.
+ * Hide each toggle through its release, including if its Fn binding differs.
+ * The synthetic Fn uses the same stock prepass as a held physical Fn. */
+static unsigned toggle_fn(u32 *physical, unsigned fn)
+{
+    unsigned row,col,k,layer_fn=fn|tg_locked;
+    for(k=0;k<TH_MAX;++k)
+        if(CFG[k].reserved && th_state[k].decision==HOLD &&
+           CFG[k].phys<NKEYS && bit(physical,CFG[k].phys))layer_fn=1;
+    for(row=0;row<ROWS;++row){
+        u32 down=physical[row], fresh=(down & ~tg_previous[row]) & ((1u<<COLS)-1);
+        tg_previous[row]=down;
+        tg_consumed[row]&=down;
+        for(col=0;fresh;++col,fresh>>=1){
+            if(!(fresh&1))continue;
+            unsigned idx=row*COLS+col,layer=layer_fn^inverted(idx);
+            if(type_at(idx,layer)==0 && (value_at(idx,layer)>>8)==0x52){
+                tg_locked^=1;
+                tg_consumed[row]|=1u<<col;
+            }
+        }
+        th_shadow[row]=physical[row]=down & ~tg_consumed[row];
+    }
+    if(tg_locked)th_shadow[0]|=1u<<TG_FN_SLOT;
+    return fn|tg_locked;
+}
+
 static unsigned usage(unsigned idx, unsigned layer)
 {
     unsigned type = type_at(idx, layer), value = value_at(idx, layer);
@@ -177,6 +207,9 @@ int th_key_event(unsigned idx, int pressed)
     unsigned fn, layer, type, key;
     int result;
     if (!th_enabled || idx >= NKEYS) return STOCK_EVENT(idx, pressed);
+    /* The stock prepass already observed our virtual Fn. A latched layer alone
+     * must not make th_busy() reject VIA edits or Save. */
+    if (idx == TG_FN_SLOT && tg_configured) return 1;
     fn = REPORT[0] != 0;
     layer = fn ^ inverted(idx);
     if (!pressed && (th_keys[idx] & 1)) layer = th_keys[idx] >> 1;
@@ -234,6 +267,11 @@ static void context_changed(const u32 *physical)
 {
     unsigned k, row;
     replay_held_keys();
+    tg_locked=0;
+    for(row=0;row<ROWS;++row){
+        tg_previous[row]=physical[row];
+        tg_consumed[row]&=physical[row];
+    }
     th_defer_n = th_defer_up = th_head_shown = 0;
     th_checked = 0;
     for (row = 0; row < ROWS; ++row) th_previous[row] = physical[row];
@@ -277,6 +315,7 @@ int th_matrix_process(void)
     if (th_context_seen && context != th_context) context_changed(physical);
     th_context_seen = 1;
     th_context = context;
+    if(tg_configured)fn=toggle_fn(physical,fn);
     if (th_macro_was_active && !(MACRO_FLAGS & 2)) replay_held_keys();
     th_macro_was_active = (MACRO_FLAGS & 2) != 0;
     if (!th_checked) { th_valid = th_config_valid(); th_checked = 1; }
