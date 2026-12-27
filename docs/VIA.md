@@ -56,3 +56,10 @@ never writes flash.
 | 15 | Firmware version (get) | minor version number; the full version is the VIA firmware-version keyboard value (`major<<16 \| minor<<8 \| patch`) |
 | 18 | Tap-hold decision | 0 hold when another key is pressed, 1 when another key is pressed and released, 2 only after the timeout |
 | 16 | Reset to factory (set only, value 1): factory keymap and empty macros in RAM; lighting and timeout are kept; press Save to make it permanent | button |
+
+From 0.6.0, `python tools/device_check.py telemetry` shows the active layout
+and detected USB host separately. In the 32-byte value 3 reply, offsets 19 and
+20 encode these as 1 for Windows and 2 for Mac. Zero means unavailable or unknown.
+A manual switch can make the two values differ. Byte 21 is the captured SETUP byte
+count (255 when closed). Bytes 22–31 contain the low bytes of the first ten
+captured lengths for diagnostics. Unused entries can contain earlier data.

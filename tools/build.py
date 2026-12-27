@@ -90,7 +90,7 @@ def build(out,term=200,*,lto=True,flash_probe=False):
             data.extend(raw)
     hooks=[(a,0x1beb4,'th_gate_matrix') for a in MATRIX_CALLS]
     # Exact observed complete EP0 OUT -> ACK path; subsequent stock vendor routing remains intact.
-    hooks += [(0x1bfce,0x19898,'th_gate_event'),(0x1f84c,0x121ec,'th_gate_usb'),
+    hooks += [(0x18020,0x18540,'via_gate_setup'),(0x1bfce,0x19898,'th_gate_event'),(0x1f84c,0x121ec,'th_gate_usb'),
               (0x1b3e2,0x1b488,'th_gate_scan'),(0x17fa8,0x18248,'via_gate_ep0'),
               (0x1aa66,0x196cc,'via_gate_loader')]
     for a in (0x1613e,0x1c462,0x1c914,0x1cc9a,0x20b5e):hooks.append((a,0x1f99c,'via_gate_poll'))

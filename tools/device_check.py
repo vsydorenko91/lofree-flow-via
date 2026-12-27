@@ -19,8 +19,13 @@ def telemetry(c):
     r=c.exchange(packet(8,0,3))
     if r[:4]!=bytes([8,0,3,1]):raise DeviceError('unexpected Save telemetry ABI')
     fields=struct.unpack_from('>5H',r,5)
-    return dict(zip(('attempts','erase_calls','program_calls','last_offset','last_length'),fields),
+    result=dict(zip(('attempts','erase_calls','program_calls','last_offset','last_length'),fields),
                 stage=r[4],backend_ok=bool(r[15]),saving=bool(r[16]),passes=struct.unpack_from('>H',r,17)[0])
+
+    if r[19] in (1,2):
+        names=('unknown','Windows','Mac')
+        result.update(active_layout=names[r[19]],detected_host=names[r[20]])
+    return result
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)

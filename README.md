@@ -40,6 +40,7 @@ the keyboard did before still works; the patch only adds on top.
 
 | Feature | Notes |
 |---|---|
+| Automatic USB layout (experimental) | Selects the Windows or Mac base and Fn layers when the host is recognized. No companion app required. |
 | Key remapping on all four layers | Windows / Mac × base / Fn, live in VIA |
 | Fn navigation | Fn + W/A/S/D defaults to ↑/←/↓/→ in both OS modes. Assign `TG(1)` (Windows) or `TG(3)` (Mac) in VIA to toggle Fn with one press. |
 | Transparent Fn keys (`KC_TRNS`) | inherit the current Windows or Mac base assignment |
@@ -80,8 +81,10 @@ the keyboard did before still works; the patch only adds on top.
   settings share one 476-byte flash area. If it does not fit, Save fails before writing.
   The firmware cannot write its own code area, and the board has no EEPROM
   ([how it is stored](docs/PERSISTENCE.md)).
-* **Layers.** VIA shows four layers (Windows/Mac × base/Fn). The Windows/Mac switch stays
-  hardware; arbitrary layer keys are rejected.
+* **Layers.** VIA shows four layers (Windows/Mac × base/Fn). Use the factory
+  mode keys to switch manually. USB detection is a heuristic. macOS was recognized on one
+  Flow84 over USB. Windows detection has only been tested in the emulator. An unknown host keeps the current layout. A manual switch overrides detection until
+  USB reconnects. Bluetooth has no automatic OS detection. Arbitrary layer keys are rejected.
 * **Mod-tap and layer-tap** work on at most four keys per Windows/Mac pair and send the tap on
   key *release* (a small delay). The timeout (120–500 ms) and the rule that turns a tap into a
   hold are selectable in VIA; for keys you type through, such as Space, pick *When another key

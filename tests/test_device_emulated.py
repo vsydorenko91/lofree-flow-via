@@ -97,6 +97,56 @@ class DeviceTransport(unittest.TestCase):
     def tearDownClass(cls):cls.temp.cleanup()
     def board(self):return USBBoard(self.elf,self.image)
 
+    def strings(self,b,lengths):
+        for length in lengths:
+            b.setup(struct.pack('<BBHHH',0x80,6,0x0301,0x409,length))
+
+    def test_auto_os_reconnect_and_manual_override(self):
+        b=self.board()
+        for layer,key in enumerate((5,6,7,8)):
+            self.assertEqual(b.transact(packet(5,layer,3,1,0,key))[0],5)
+        for os,lengths in [(1,[2,28,2,12,255]),(0,[255,255,4]),(1,[2,50,2,36,257,255])]:
+            b.write(0x4003c4,b'\0');b.call('th_gate_scan',1)
+            self.strings(b,lengths)
+            b.write(0x4003c4,b'\1')
+            for _ in range(32):b.matrix()
+            b.poll()
+            self.assertEqual(b.read(b.options+9,2),bytes([os,0x55-os]))
+            self.assertEqual(b.transact(packet(8,0,3))[19:21],bytes([os+1]*2))
+            for fn in (0,1):
+                self.assertEqual(b.read(0x401c34+fn*0x210+67*4+1,1),bytes([5+os*2+fn]))
+        b.write(b.options+9,b'\0\x55');b.call('via_gate_loader')
+        self.strings(b,[2,14,2,30,255]);b.poll()
+        self.assertEqual(b.read(b.options+9,1),b'\0')
+
+    def test_auto_os_defers_until_idle_and_leaves_other_transports_alone(self):
+        b=self.board()
+        self.strings(b,[2,14,2,30]);b.poll()
+        self.assertEqual(b.read(b.options+9,1),b'\0')
+        b.matrix(68);self.strings(b,[255]);b.poll()
+        self.assertEqual(b.read(b.options+9,1),b'\0')
+        b.matrix();b.poll()
+        self.assertEqual(b.read(b.options+9,1),b'\1')
+        b.write(b.mode,b'\2');b.matrix()
+        self.assertEqual(b.read(b.options+9,1),b'\0')
+
+    def test_auto_os_skips_bluetooth_and_bounds_capture(self):
+        b=self.board()
+        b.write(b.mode,b'\2')
+        self.strings(b,[2,14,2,30,255]);b.poll()
+        self.assertEqual(b.read(b.options+9,1),b'\0')
+        self.strings(b,[255]*32)
+        self.assertEqual(b.read(b.sym['setup_log'],1),bytes([240]))
+        self.assertEqual(b.transact(packet(1)),packet(1,0,13))
+
+    def test_auto_os_ignores_unknown_and_non_string_requests(self):
+        b=self.board()
+        b.write(b.options+9,b'\1');b.matrix()
+        self.strings(b,[255]*3)
+        b.setup(struct.pack('<BBHHH',0x80,6,0x0100,0,4))
+        b.poll()
+        self.assertEqual(b.read(b.options+9,1),b'\1')
+
     def set_mt(self,b,layer=0,slot=66,code=0x2129):
         row,col=divmod(slot,22)
         self.assertEqual(b.transact(packet(5,layer,row,col,code>>8,code&255))[0],5)

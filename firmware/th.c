@@ -62,12 +62,6 @@ static u16 th_defer_up;         /* bit j = entry j is physically released */
 static u8 th_head_shown, th_head_wait;
 static volatile u8 th_submit_seen;
 
-static unsigned usb_mode(void)
-{
-    /* main's mode pointer is a .data literal, NOT the Win/Mac options pointer. */
-    return *(volatile u8 *)(*(volatile u32 *)0x0001dc60u) == 1;
-}
-
 static unsigned column(unsigned idx)
 {
     volatile unsigned n = idx;

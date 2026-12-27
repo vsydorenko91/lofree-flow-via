@@ -21,6 +21,12 @@ enum { TH_HOLD_ON_PRESS, TH_HOLD_ON_TAP, TH_HOLD_ON_TIMEOUT, TH_FLAVORS };
 extern unsigned char th_flavor;
 extern unsigned char th_checked;
 extern unsigned short th_passes;
+static inline unsigned usb_mode(void)
+{
+    /* main's mode pointer is a .data literal, NOT the Win/Mac options pointer. */
+    return *(volatile unsigned char *)(*(volatile unsigned int *)0x0001dc60u) == 1;
+}
+
 /* The adapter publishes validated descriptors and virtual actions only at idle. */
 void via_th_sync(void);
 #endif

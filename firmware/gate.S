@@ -20,7 +20,6 @@ th_gate_matrix:
     ldrb r0, [r0]
     cmp r0, #0
     beq 4f
-    ldr r3, =th_gate_state
     ldrb r2, [r3, #1]
     adds r2, #1
     strb r2, [r3, #1]
@@ -92,8 +91,8 @@ th_gate_scan:
     cmp r1, #0
     beq 1f
     movs r2, #0
-    strb r2, [r3]
-    strb r2, [r3, #1]
+    strh r2, [r3]
+    strb r2, [r3, #4]   /* new USB enumeration */
     ldrh r1, [r3, #2]
     adds r1, #1
     strh r1, [r3, #2]
@@ -146,6 +145,26 @@ via_gate_poll:
     bx r3
 1:  bx lr
 
+/* Stock 0x18020 has just read eight SETUP bytes. Keep the early path
+ * independent of appended code, including during the recovery window. */
+.global via_gate_setup
+.thumb_func
+via_gate_setup:
+    ldr r3, =th_gate_state
+    ldr r0, =0x400258
+    ldrb r1, [r0, #3]
+    cmp r1, #3
+    bne 1f
+    ldrb r2, [r3, #4]
+    cmp r2, #240
+    bhs 1f
+    adds r2, #8
+    strb r2, [r3, #4]
+    adds r3, r3, r2
+    ldmia r0!, {r1,r2}
+    stmia r3!, {r1,r2}
+1:  ldr r3, =0x18541
+    bx r3
 .ltorg
 
 .section .bss.th_gate,"aw",%nobits
@@ -153,3 +172,6 @@ via_gate_poll:
 .global th_gate_state
 th_gate_state:
 .space 4
+.global setup_log
+setup_log:
+.space 244

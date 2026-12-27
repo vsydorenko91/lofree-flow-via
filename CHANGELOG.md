@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.0 — 2026-12-27
+
+### Automatic USB layout selection (experimental)
+
+Flow84 now recognizes common macOS and Windows USB connection patterns and selects the corresponding base and Fn layers. No companion app is required. The keyboard waits for keys to be released and macro playback to finish before changing layouts.
+
+If detection misses, use the existing Windows or Mac mode key. A manual switch takes priority until USB reconnects. Unrecognized hosts keep the current layout. Bluetooth does not use this feature.
+
+### Verification
+
+One Flow84 running 0.6.0 detected macOS over USB and activated the Mac layout. The full profile from 0.4.0 was restored, saved and read back successfully. Windows detection was tested in the emulator only.
+
 ## 0.5.0 — 2026-12-08
 
 - **Fn toggle in VIA.** Assign `TG(1)` for Windows or `TG(3)` for Mac. One press activates the Fn layer and a second press returns to typing. The assignment can be saved on the keyboard. Reconnecting the keyboard or switching OS modes clears the active toggle.

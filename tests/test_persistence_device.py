@@ -318,8 +318,8 @@ class PersistenceDevice(unittest.TestCase):
 
     def test_firmware_version_is_reported(self):
         b=self.board()
-        self.assertEqual(b.transact(packet(2,4))[2:6],bytes([0,0,5,0]))
-        self.assertEqual(b.transact(packet(8,0,15))[3],5)
+        self.assertEqual(b.transact(packet(2,4))[2:6],bytes([0,0,6,0]))
+        self.assertEqual(b.transact(packet(8,0,15))[3],6)
 
     def test_idle_after_edit_and_save_emits_no_unsolicited_usb_packets(self):
         b=self.board();self.change(b)

@@ -247,10 +247,57 @@ static int factory_reset(void *user)
     load_rom();copy_active();dirty=1;
     return 1;
 }
+#ifndef FLOW_FLASH_PROBE /* diagnostic build reserves the last flash page */
+/* gate.S captures up to 30 SETUPs with wValue high byte 3 during
+ * enumeration, before the main loop runs. Only count USB string reads.
+ * See QMK quantum/os_detection tests for observed host length sequences. */
+extern volatile struct {
+    u8 bytes, pad[3];
+    struct { u16 request, value, index, length; } packet[30];
+} setup_log;
+static u8 inspected,detected;
+static u8 automatic, previous_os;
+
+static void detect_host(void)
+{
+    unsigned n=setup_log.bytes,i,strings=0,short_reads=0,full_reads=0,headers=0,mac;
+    if(n==255 || n==inspected || !usb_mode())return;
+    for(i=0;i<n/8;++i){
+        if(setup_log.packet[i].request!=0x0680)continue;
+        ++strings;
+        switch(setup_log.packet[i].length){
+        case 2: ++short_reads;break;
+        case 4: ++headers;break;
+        case 255: ++full_reads;break;
+        }
+    }
+    mac=short_reads>=2 && full_reads && strings>=5;
+    if(!mac && !(headers && full_reads>=2 && !short_reads)){
+        inspected=n;
+        return;
+    }
+    if(th_busy() || (OEM_MACRO_FLAGS&2) || setup_log.bytes!=n)return;
+    detected=1+mac;
+    setup_log.bytes=255; /* manual selection wins until the next reset */
+    if((OPTIONS[9]!=0)==mac)return;
+    if(!automatic)previous_os=OPTIONS[9];
+    automatic=1;
+    OPTIONS[9]=mac;
+    OPTIONS[10]=0x55-mac; /* stock OS option checksum; leave journal alone */
+}
+
+#endif
 /* Called before processing input: an OS transition must publish descriptors
  * before the engine resets held-key state for that transition. */
 void via_th_sync(void)
 {
+#ifndef FLOW_FLASH_PROBE
+    if(automatic && !usb_mode()){
+        OPTIONS[9]=previous_os;
+        OPTIONS[10]=0x55-previous_os;
+        automatic=0;
+    }
+#endif
     if(initialized && active_os!=(OPTIONS[9]!=0)){
         active_os=OPTIONS[9]!=0;copy_active();
     }
@@ -463,6 +510,11 @@ static int profile_command(const u8 q[32],u8 r[32])
         for(i=3;i<32;++i)r[i]=0;
         r[3]=1;r[4]=save_stage;
         for(i=0;i<5;++i){r[5+i*2]=fields[i]>>8;r[6+i*2]=fields[i];}
+#ifndef FLOW_FLASH_PROBE
+        r[19]=active_os+1;r[20]=detected; /* 0 unknown, 1 Windows, 2 Mac */
+        r[21]=setup_log.bytes;
+        for(i=0;i<10;++i)r[22+i]=setup_log.packet[i].length;
+#endif
         r[15]=backend_ok;r[16]=saving;r[17]=th_passes>>8;r[18]=th_passes;
         return 1;
     }
@@ -525,6 +577,10 @@ void via_poll(void)
     u8 old_endpoint,busy;
     if(!CONFIGURED||USB_SUSPEND||th_gate_state!=1)return;
     if(!initialize())return;
+#ifndef FLOW_FLASH_PROBE
+    if(epoch!=seen_epoch)inspected=detected=0;
+    detect_host();
+#endif
     if(epoch!=seen_epoch || (OPTIONS[9]!=0)!=active_os){
         active_os=OPTIONS[9]!=0;
         copy_active();
@@ -559,6 +615,10 @@ void via_poll(void)
 int via_load_current(void)
 {
     if(!initialized)return STOCK_LOADER();
+#ifndef FLOW_FLASH_PROBE
+    setup_log.bytes=255;
+    automatic=0;
+#endif
     active_os=OPTIONS[9]!=0;
     copy_active();
     return 1;

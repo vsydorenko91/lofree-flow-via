@@ -42,8 +42,33 @@ translated to stock entries by the protocol core; factory functions that have no
 QMK equivalent (Bluetooth slots, lighting, OS switch, the stock macro) appear as ten
 custom keycodes `0x7e00..0x7e09` and can be assigned to other keys. Fn-layer `KC_TRNS` stays
 in the logical VIA keymap and resolves to the current base action when the adapter
-publishes the active OS pair. The Win/Mac switch is hardware; `MO(1)` is accepted only in the Windows pair and `MO(3)`
+publishes the active OS pair. `MO(1)` is accepted only in the Windows pair and `MO(3)`
 only in the Mac pair.
+
+## USB host detection (experimental)
+
+The hook at `0x18020` runs after the stock FIFO read and always tail-calls the original
+SETUP dispatcher at `0x18540`. It lives entirely in the startup gate. Even before VIA
+starts, it buffers up to 30 eight-byte SETUPs whose high byte of wValue is 3. The scan
+gate clears the byte count on USB disconnect. A count of 255 closes capture for the session.
+
+In the main loop, only standard device GET_DESCRIPTOR requests for strings count.
+The heuristic uses [observed host sequences in QMK](https://github.com/qmk/qmk_firmware/blob/master/quantum/os_detection/tests/os_detection.cpp).
+Five or more string requests with at least two 2-byte reads and one 255-byte read
+suggest macOS. Two or more 255-byte reads with a 4-byte read and no 2-byte reads
+suggest Windows. Other sequences leave the current pair alone. USB switches, VM
+passthrough and cached descriptors can change or hide these patterns.
+
+The first match waits for idle keys and macro playback to finish. It changes the RAM
+OS option and checksum only, then uses the existing bank publishing path. Manual
+switches retain stock persistence and close detection until reconnect. Leaving USB
+restores the prior mode if it was overridden automatically. The diagnostic
+`--flash-probe` build omits the classifier to reserve its probe area.
+
+For hardware verification, assign distinguishable keys on both base and Fn pairs.
+Start in Windows mode, connect directly to a Mac and check both layers. Switch back
+manually and check that typing stays in Windows mode. Reconnect to the Mac, then to
+Windows, without restarting the keyboard. Repeat in reverse and check VIA access.
 
 ## Image limits
 

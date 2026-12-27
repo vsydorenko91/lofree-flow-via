@@ -12,7 +12,7 @@ import sys
 import time
 
 HERE = Path(__file__).resolve().parents[1]
-FIRMWARE_VERSION = 0x000500   # major<<16 | minor<<8 | patch; keep in sync with firmware/version.h
+FIRMWARE_VERSION = 0x000600   # major<<16 | minor<<8 | patch; keep in sync with firmware/version.h
 LAYERS = ('win', 'winfn', 'mac', 'macfn')
 ROWS, COLS, SLOTS = 6, 22, 132
 SUPPORTED_KEYBOARD_USAGES = set(range(4, 0xA5))   # all QMK basic keycodes; OEM boot-report path carries them (emulator-verified)
