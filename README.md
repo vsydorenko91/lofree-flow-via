@@ -4,7 +4,9 @@
 
 <p align="center"><i>The Flow84 in the VIA web app: remap keys, record macros, set lighting, save it all on the keyboard.</i></p>
 
-A VIA-compatible firmware patch for the **Lofree Flow84** keyboard (stock firmware OE915 v2.52). A Flow100 version is planned.
+> **Looking for QMK and Vial?** This project is a hybrid that adds VIA to Lofree’s original firmware. For a fully custom alternative with USB, Bluetooth LE and onboard key remapping, see [Lofree Flow84 Vial](https://github.com/vsydorenko91/lofree-flow84-vial).
+
+The VIA patch here is based on the **Lofree Flow84** stock firmware (OE915 v2.52). A Flow100 version is planned.
 
 > **Read this first.**
 > * This is an unofficial hobby project, not affiliated with or supported by Lofree.
